@@ -55,5 +55,5 @@ export async function searchStations(query: string, limit = 6): Promise<StationH
     return [];
   }
   if (!fuse) return [];
-  return fuse.search(q).slice(0, limit).map((r) => r.item);
+  return fuse.search(q, { limit }).map((r) => r.item);
 }

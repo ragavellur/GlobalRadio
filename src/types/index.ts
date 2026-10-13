@@ -63,6 +63,7 @@ export type MapStyle = 'satellite' | 'outline';
 export interface RadioState {
   cities: City[];
   indexLoaded: boolean;
+  indexError: string | null;
   selectedCity: City | null;
   currentStation: Station | null;
   isPlaying: boolean;

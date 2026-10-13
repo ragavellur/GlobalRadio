@@ -25,10 +25,19 @@ export default function BottomPanel() {
   const [stations, setStations] = useState<Station[]>([]);
   const [loadingStations, setLoadingStations] = useState(false);
   const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'playing' | 'offline'>('idle');
+  const [isMobileView, setIsMobileView] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const sonosSessionRef = useRef(sonosSession);
   const volumeRef = useRef(audioVolume);
   const counts = useListenerCounts(selectedCity, !!selectedCity);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const handleChange = (e: MediaQueryListEvent) => setIsMobileView(e.matches);
+    setIsMobileView(mq.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
 
   useEffect(() => {
     volumeRef.current = audioVolume;
@@ -201,8 +210,9 @@ export default function BottomPanel() {
   return (
     <>
       {/* === Desktop panel (left side, 325px) === */}
+      {!isMobileView && (
       <div
-        className="absolute z-10 flex-col hidden sm:flex"
+        className="absolute z-10 flex-col flex"
         style={{ top: 15, left: 15, width: 325, height: 'calc(var(--app-vh) - 30px)' }}
       >
         <DrawerContent
@@ -229,11 +239,13 @@ export default function BottomPanel() {
           onShareStation={handleShareStation}
         />
       </div>
+      )}
 
       {/* === Mobile panel (bottom sheet) === */}
+      {isMobileView && (
       <div
-        className="sm:hidden absolute inset-x-0 z-10 pointer-events-none flex flex-col justify-end"
-        style={{ top: 0, bottom: currentStation ? 'calc(128px + env(safe-area-inset-bottom))' : 0, overflow: 'hidden' }}
+        className="absolute inset-x-0 z-10 pointer-events-none flex flex-col justify-end"
+        style={{ top: 0, bottom: currentStation ? 'calc(124px + env(safe-area-inset-bottom))' : 0, overflow: 'hidden' }}
       >
         <MobileDrawer
           selectedCity={selectedCity}
@@ -250,9 +262,10 @@ export default function BottomPanel() {
           onOpenStationChat={handleOpenStationChat}
         />
       </div>
+      )}
 
-      {currentStation && (
-        <div className="sm:hidden absolute inset-x-0 bottom-0 z-20 pointer-events-auto">
+      {currentStation && isMobileView && (
+        <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-auto">
         <MobileNowPlaying
           currentStation={currentStation}
           selectedCity={selectedCity}
@@ -876,7 +889,7 @@ function MobileNowPlaying({
               playStation(idx > 0 ? stations[idx - 1] : stations[stations.length - 1]);
             }
           }}
-          aria-label="previous"
+          ariaLabel="Previous station"
         >
           <svg width="18" height="18" viewBox="0 0 50 50" fill="white">
             <path d="M37.66 18.72v12.56a1 1 0 0 1-1.5.87l-10.52-6.02v5.08c0 .55-.45 1-1 1H24c-.55 0-1-.45-1-1v-12.38c0-.55.45-1 1-1h.64c.55 0 1 .45 1 1v5.04l10.52-6.01c.48-.28 1.09-.11 1.37.37.08.15.13.32.13.49z"/>
@@ -885,7 +898,7 @@ function MobileNowPlaying({
 
         <PlayButton
           onClick={togglePlayback}
-          aria-label={isPlaying ? 'pause' : 'play'}
+          ariaLabel={isPlaying ? 'Pause playback' : 'Play station'}
           large
         >
           {isPlaying ? (
@@ -906,7 +919,7 @@ function MobileNowPlaying({
               playStation(idx < stations.length - 1 ? stations[idx + 1] : stations[0]);
             }
           }}
-          aria-label="next"
+          ariaLabel="Next station"
         >
           <svg width="18" height="18" viewBox="0 0 50 50" fill="white">
             <path d="M27.66 18.79v12.38c0 .55-.45 1-1 1h-.64c-.55 0-1-.45-1-1v-5.04L14.5 32.15c-.48.27-1.09.1-1.37-.38-.08-.15-.13-.32-.13-.49V18.72c0-.55.45-1 1-1 .17 0 .35.05.5.14l10.52 6.01v-5.08c0-.55.45-1 1-1h.64c.55 0 1 .45 1 1z"/>
@@ -1026,8 +1039,8 @@ function MobileDrawer({
                   <div className="flex-1 min-w-0">
                     <h1 className="text-[20px] font-normal text-white leading-tight truncate">{selectedCity.city}</h1>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-[13px] text-white/80">{selectedCity.country}</h2>
-                      {localTime && <span className="text-[11px] text-white/40">{localTime}</span>}
+                      <h2 className="text-[13px] text-white/80 truncate">{countryName(selectedCity.country)}</h2>
+                      {localTime && <span className="text-[11px] text-white/40 whitespace-nowrap">{localTime}</span>}
                       {counts.cityCount > 0 && (
                         <span className="text-[11px] font-medium" style={{ color: 'var(--gr-accent)' }}>
                           {counts.cityCount} listening

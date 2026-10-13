@@ -18,19 +18,25 @@ export default function SearchPanel() {
   const [stationsLoading, setStationsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const searchTimeout = useRef<number | null>(null);
 
   const hideOnMobile = drawerOpen && !!selectedCity;
 
   const handleSearch = (q: string) => {
     setQuery(q);
+    if (searchTimeout.current) {
+      clearTimeout(searchTimeout.current);
+    }
     if (q.length > 1) {
       setIsOpen(true);
-      setCityResults(searchCities(q).slice(0, 10));
-      setStationsLoading(true);
-      searchStations(q, 6).then((s) => {
-        setStationResults(s);
-        setStationsLoading(false);
-      });
+      searchTimeout.current = window.setTimeout(() => {
+        setCityResults(searchCities(q).slice(0, 10));
+        setStationsLoading(true);
+        searchStations(q, 6).then((s) => {
+          setStationResults(s);
+          setStationsLoading(false);
+        });
+      }, 150);
     } else {
       setCityResults([]);
       setStationResults([]);
@@ -38,6 +44,14 @@ export default function SearchPanel() {
       setIsOpen(false);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (searchTimeout.current) {
+        clearTimeout(searchTimeout.current);
+      }
+    };
+  }, []);
 
   const closeSearch = () => {
     setQuery('');
@@ -91,7 +105,7 @@ export default function SearchPanel() {
   return (
     <>
       <div
-        className={`absolute top-2 sm:top-[15px] left-1/2 -translate-x-1/2 z-20 w-[calc(100%-16px)] sm:w-auto max-w-[340px] ${hideOnMobile ? 'hidden sm:block' : ''}`}
+        className={`absolute top-[calc(8px+env(safe-area-inset-top))] sm:top-[15px] left-1/2 -translate-x-1/2 z-20 w-[calc(100%-16px)] sm:w-auto max-w-[340px] ${hideOnMobile ? 'hidden sm:block' : ''}`}
       >
         <input
           ref={inputRef}
@@ -101,7 +115,7 @@ export default function SearchPanel() {
           onFocus={() => query.length > 1 && setIsOpen(true)}
           onBlur={() => setTimeout(() => setIsOpen(false), 200)}
           placeholder="Search city or station..."
-          className="w-full sm:w-[280px] px-4 py-2 rounded-full text-base text-white placeholder-white/40 outline-none transition-all sm:focus:w-[340px]"
+          className="w-full sm:w-[280px] px-4 py-2 rounded-full text-base text-white placeholder-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--gr-accent)]/60 focus-visible:ring-offset-0 transition-all sm:focus:w-[340px]"
           style={{ background: 'rgba(25,25,25,0.85)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}
         />
       </div>

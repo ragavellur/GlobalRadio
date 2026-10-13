@@ -233,6 +233,8 @@ export default function OutputButton({
                 top: popupPos.top,
                 left: popupPos.left,
                 maxWidth: 'min(272px, calc(100vw - 16px))',
+                maxHeight: 'min(380px, calc(100vh - 16px))',
+                overflowY: 'auto',
                 zIndex: 41,
                 width: 272,
                 background: '#202020',

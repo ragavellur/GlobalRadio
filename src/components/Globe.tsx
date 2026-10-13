@@ -31,7 +31,7 @@ export default function Globe() {
   const citiesRef = useRef<City[]>([]);
   const rotationRef = useRef<number | null>(null);
   const rotationActiveRef = useRef(false);
-  const { setCities, setIndexLoaded, selectCity, themeId, mapStyle } = useRadioStore();
+  const { setCities, setIndexLoaded, setIndexError, selectCity, themeId, mapStyle } = useRadioStore();
   const themeIdRef = useRef(themeId);
   const mapStyleRef = useRef(mapStyle);
   const accentRef = useRef(getTheme(themeId)?.accent ?? '#00C864');
@@ -135,7 +135,10 @@ export default function Globe() {
       try { m.setProjection({ type: 'globe' }); } catch {}
       applyMapTheme(m, themeIdRef.current, mapStyleRef.current);
 
-      rotationActiveRef.current = true;
+      // Respect reduced motion and keep it idle until user interacts
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (!mq.matches) {
+        rotationActiveRef.current = true;
         const rotate = () => {
           if (!rotationActiveRef.current || !mapRef.current) return;
           const c = mapRef.current.getCenter();
@@ -143,6 +146,7 @@ export default function Globe() {
           rotationRef.current = requestAnimationFrame(rotate);
         };
         rotationRef.current = requestAnimationFrame(rotate);
+      }
     });
 
     // Load the search index independently of the map's 'load' event so
@@ -256,6 +260,7 @@ export default function Globe() {
       }
     } catch (err) {
       console.error('Failed to load city index:', err);
+      setIndexError(err instanceof Error ? err.message : 'Failed to load radio data');
     }
   };
 

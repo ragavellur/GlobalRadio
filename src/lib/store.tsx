@@ -1,10 +1,11 @@
-import { useState, useCallback, useEffect, createContext, useContext } from 'react';
+import { useState, useCallback, useEffect, createContext, useContext, useMemo } from 'react';
 import type { City, Station, SocialRoom, RadioState, SonosSession, CastSession, MapStyle } from '../types';
 import { loadThemeId, getTheme, applyThemeVars, loadMapStyle, THEME_KEY, DEFAULT_THEME_ID, MAP_STYLE_KEY } from './themes';
 
 interface RadioStore extends RadioState {
   setCities: (cities: City[]) => void;
   setIndexLoaded: (loaded: boolean) => void;
+  setIndexError: (error: string | null) => void;
   selectCity: (city: City | null) => void;
   playStation: (station: Station) => void;
   pausePlayback: () => void;
@@ -32,6 +33,7 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<RadioState>({
     cities: [],
     indexLoaded: false,
+    indexError: null,
     selectedCity: null,
     currentStation: null,
     isPlaying: false,
@@ -55,7 +57,10 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setIndexLoaded = useCallback((loaded: boolean) => {
-    setState((prev) => ({ ...prev, indexLoaded: loaded }));
+    setState((prev) => ({ ...prev, indexLoaded: loaded, indexError: null }));
+  }, []);
+  const setIndexError = useCallback((error: string | null) => {
+    setState((prev) => ({ ...prev, indexError: error, indexLoaded: error === null ? prev.indexLoaded : false }));
   }, []);
 
   const selectCity = useCallback((city: City | null) => {
@@ -143,33 +148,61 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [state.themeId, state.mapStyle]);
 
+  const contextValue = useMemo(
+    () => ({
+      ...state,
+      setCities,
+      setIndexLoaded,
+      setIndexError,
+      selectCity,
+      playStation,
+      pausePlayback,
+      stopPlayback,
+      setVolume,
+      setSearchQuery,
+      setSearchResults,
+      setSidebarOpen,
+      setSidebarTab,
+      setDrawerOpen,
+      setPendingStationUrl,
+      openSocial,
+      openSocialRoom,
+      closeSocial,
+      setSonosSession,
+      setCastSession,
+      setStationSilent,
+      setTheme,
+      setMapStyle,
+    }),
+    [
+      state,
+      setCities,
+      setIndexLoaded,
+      setIndexError,
+      selectCity,
+      playStation,
+      pausePlayback,
+      stopPlayback,
+      setVolume,
+      setSearchQuery,
+      setSearchResults,
+      setSidebarOpen,
+      setSidebarTab,
+      setDrawerOpen,
+      setPendingStationUrl,
+      openSocial,
+      openSocialRoom,
+      closeSocial,
+      setSonosSession,
+      setCastSession,
+      setStationSilent,
+      setTheme,
+      setMapStyle,
+    ]
+  );
+
   return (
-    <RadioContext.Provider
-      value={{
-        ...state,
-        setCities,
-        setIndexLoaded,
-        selectCity,
-        playStation,
-        pausePlayback,
-        stopPlayback,
-        setVolume,
-        setSearchQuery,
-        setSearchResults,
-        setSidebarOpen,
-        setSidebarTab,
-        setDrawerOpen,
-        setPendingStationUrl,
-        openSocial,
-        openSocialRoom,
-        closeSocial,
-        setSonosSession,
-        setCastSession,
-        setStationSilent,
-        setTheme,
-        setMapStyle,
-      }}
-    >
+    <RadioContext.Provider value={contextValue}>
       {children}
     </RadioContext.Provider>
   );

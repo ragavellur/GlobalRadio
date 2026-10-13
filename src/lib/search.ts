@@ -18,7 +18,7 @@ export function initSearch(cities: City[]) {
 export function searchCities(query: string): City[] {
   if (!fuse || !query.trim()) return [];
 
-  const results = fuse.search(query);
+  const results = fuse.search(query, { limit: 10 });
   return results.map((r) => r.item);
 }
 
